@@ -3,7 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import request from "supertest";
 import { vi } from "vitest";
 import { createApp } from "../server/app";
-import { generateQuiz, QuizGenerationError } from "../server/generate";
+import { generateQuiz, QuizGenerationError } from "../shared/generate";
 import { DEMO_QUIZZES } from "../src/lib/demo";
 
 const quiz = DEMO_QUIZZES[0];

@@ -30,7 +30,14 @@ instant feedback, review your mistakes and retry only the questions you got wron
 - Results with an SVG score ring, full review, "retry wrong only", restart, JSON export
 - Recent quizzes and best scores saved in `localStorage`
 - Cancel an in-flight generation (AbortController), loading skeletons
-- Demo mode with built-in quizzes when no server is attached (the hosted GitHub Pages build)
+- Works on the hosted site with no server: three generation modes, picked automatically
+  - **AI server** (local `npm run dev`): the API key stays on the server
+  - **Your own key** (hosted site): the browser calls Claude directly with the visitor's key, using the same
+    generate-audit-retry code as the server (`shared/generate.ts`); the SDK is lazy-loaded and the key is kept in
+    sessionStorage unless the visitor opts to remember it
+  - **Offline** (no key): fill-in-the-blank questions built from the notes, with no AI: sentence splitting, key-term
+    extraction (numbers, names, recurring two-word terms, key words) and distractors of the same kind and word form
+- Built-in demo quizzes and "Use sample notes" for a one-click try
 - Accessible: ARIA tabs, live regions, progress bar, focus rings, reduced-motion and dark mode
 
 ## Run locally
@@ -39,14 +46,16 @@ instant feedback, review your mistakes and retry only the questions you got wron
 npm install
 export ANTHROPIC_API_KEY=...   # server-side only
 npm run dev                    # API on :8787, web on :5173 (Vite proxies /api)
-npm test                       # 19 tests: schema audit, reducer, API (mocked Claude), UI flows
+npm test                       # 26 tests: schema audit, reducer, API (mocked Claude), offline generator, UI flows
 ```
 
 ## Structure
 
 ```
 shared/schema.ts        Zod schemas + quiz audit, shared by server and client
-server/generate.ts      Claude call: structured output, audit, retry with feedback
+shared/generate.ts      Claude call: structured output, audit, retry with feedback (server + browser)
+src/lib/offline.ts      No-AI fill-in-the-blank generator
+src/lib/engine.ts       Picks server / your key / offline
 server/app.ts           Express routes, validation, rate limiting, error mapping
 src/lib/quizState.ts    Pure reducer for quiz play (unit tested)
 src/components/         QuizForm, QuizPlayer, Results, ScoreRing

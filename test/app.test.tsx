@@ -11,10 +11,29 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("App", () => {
-  it("shows demo mode when no server is reachable", async () => {
+  it("works with no server and no key: offline quiz from the sample notes", async () => {
+    const user = userEvent.setup();
     render(<App />);
-    expect(await screen.findByText("Demo mode")).toBeInTheDocument();
+    expect(await screen.findByText("Offline mode")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Use sample notes" }));
+    await user.click(screen.getByRole("button", { name: "Generate quiz" }));
+    expect(await screen.findByRole("heading", { level: 2, name: /^Fill in the blank:/ })).toBeInTheDocument();
+    await user.keyboard("1");
+    expect(screen.getByText(/Correct\.|Not quite\./)).toBeInTheDocument();
+  });
+
+  it("asks for a key for topic quizzes when offline", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByText("Offline mode");
+    await user.click(screen.getByRole("tab", { name: "From a topic" }));
     expect(screen.getByRole("button", { name: "Generate quiz" })).toBeDisabled();
+    expect(screen.getByText("Topic quizzes need Claude: add an API key below.")).toBeInTheDocument();
+    await user.type(screen.getByLabelText("Anthropic API key"), "sk-ant-test");
+    await user.click(screen.getByRole("button", { name: "Save key" }));
+    expect(screen.getByText("Claude · your key")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Generate quiz" })).toBeEnabled();
+    sessionStorage.clear();
   });
 
   it("plays a demo quiz end to end with the keyboard and shows the score", async () => {

@@ -147,3 +147,10 @@ input[type="range"] { accent-color: var(--brand); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Offline mode + bring-your-own-key */
+.field__foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.keybox { margin-top: 1rem; border: 1px solid var(--line); border-radius: 12px; padding: .75rem 1rem; }
+.keybox summary { cursor: pointer; font-weight: 600; }
+.keybox .hint { margin: .5rem 0; }
+.check { display: inline-flex; align-items: center; gap: .5rem; font-size: .9rem; margin: .5rem 0; }

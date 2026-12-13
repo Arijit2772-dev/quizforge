@@ -3,7 +3,8 @@ import type { GenerateRequest, Quiz } from "../shared/schema";
 import { QuizForm } from "./components/QuizForm";
 import { QuizPlayer } from "./components/QuizPlayer";
 import { Results } from "./components/Results";
-import { ApiError, isApiAvailable, requestQuiz } from "./lib/api";
+import { ApiError, isApiAvailable } from "./lib/api";
+import { generate as runEngine, loadKey, pickEngine, saveKey } from "./lib/engine";
 import { DEMO_QUIZZES } from "./lib/demo";
 import { addToHistory, loadHistory, recordScore, saveHistory, type HistoryEntry } from "./lib/history";
 import { quizReducer, score, startQuiz, type QuizAction, type QuizState } from "./lib/quizState";
@@ -23,6 +24,8 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [history, setHistory] = useState<HistoryEntry[]>(() => loadHistory());
   const abortRef = useRef<AbortController | null>(null);
+  const [apiKey, setApiKey] = useState(() => loadKey());
+  const engine = pickEngine(apiAvailable, apiKey);
 
   useEffect(() => {
     const ctrl = new AbortController();
@@ -48,7 +51,7 @@ export default function App() {
     setLoading(true);
     setError(null);
     try {
-      const quiz = await requestQuiz(req, ctrl.signal);
+      const quiz = await runEngine(engine, req, apiKey, ctrl.signal);
       const next = addToHistory(history, quiz);
       setHistory(next);
       dispatch({ type: "load", id: next[0].id, quiz });
@@ -69,8 +72,8 @@ export default function App() {
           <span className="brand">
             <span className="brand__mark" aria-hidden="true">Q</span> QuizForge
           </span>
-          <span className={`status status--${apiAvailable ? "on" : "off"}`}>
-            {apiAvailable === null ? "Checking server…" : apiAvailable ? "AI server connected" : "Demo mode"}
+          <span className={`status status--${engine === "offline" ? "off" : "on"}`}>
+            {apiAvailable === null ? "Checking server…" : engine === "server" ? "AI server connected" : engine === "browser" ? "Claude · your key" : "Offline mode"}
           </span>
         </div>
       </header>
@@ -80,9 +83,19 @@ export default function App() {
           <>
             <section className="intro">
               <h1>Turn your notes into a quiz</h1>
-              <p>Paste study material or name a topic. Claude writes multiple-choice questions grounded in your text, each checked before you see it.</p>
+              <p>Paste study material or name a topic. Claude writes multiple-choice questions grounded in your text, each checked before you see it. No key? An offline generator still builds a quiz from your notes.</p>
             </section>
-            <QuizForm apiAvailable={apiAvailable} loading={loading} onSubmit={generate} onCancel={() => abortRef.current?.abort()} />
+            <QuizForm
+              engine={engine}
+              apiKey={apiKey}
+              loading={loading}
+              onSubmit={generate}
+              onCancel={() => abortRef.current?.abort()}
+              onKeyChange={(key, remember) => {
+                saveKey(key, remember);
+                setApiKey(key);
+              }}
+            />
             {loading && <div className="skeleton" aria-hidden="true"><span /><span /><span /></div>}
             {error && <p className="error" role="alert">{error}</p>}
 

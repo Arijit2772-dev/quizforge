@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { QuizSchema, auditQuiz, type GenerateRequest, type Quiz } from "../shared/schema.js";
+import { QuizSchema, auditQuiz, type GenerateRequest, type Quiz } from "./schema.js";
 
 export const MODEL = "claude-opus-5-5";
 
@@ -31,7 +31,8 @@ function userPrompt(req: GenerateRequest, feedback?: string[]): string {
 }
 
 // Generates a quiz, validates it, and retries once with the problems fed back.
-export async function generateQuiz(client: Anthropic, req: GenerateRequest): Promise<Quiz> {
+// Shared by the Express server and the in-browser mode (visitor's own API key).
+export async function generateQuiz(client: Anthropic, req: GenerateRequest, signal?: AbortSignal): Promise<Quiz> {
   let feedback: string[] | undefined;
   for (let attempt = 0; attempt < 2; attempt++) {
     const response = await client.beta.messages.parse({
@@ -42,7 +43,7 @@ export async function generateQuiz(client: Anthropic, req: GenerateRequest): Pro
       output_config: { effort: "low", format: betaZodOutputFormat(QuizSchema) },
       system: SYSTEM,
       messages: [{ role: "user", content: userPrompt(req, feedback) }],
-    });
+    }, { signal });
 
     if (response.stop_reason === "refusal") {
       throw new QuizGenerationError("The model declined this request. Try different source text.", 422);
@@ -60,4 +61,15 @@ export async function generateQuiz(client: Anthropic, req: GenerateRequest): Pro
     feedback = problems;
   }
   throw new QuizGenerationError(`Could not produce a valid quiz: ${feedback?.join("; ")}`);
+}
+
+/** Plain-language message for an error from generateQuiz or the SDK. */
+export function describeError(err: unknown): string {
+  if (err instanceof QuizGenerationError) return err.message;
+  if (err instanceof Anthropic.AuthenticationError) return "That API key was rejected. Check it and try again.";
+  if (err instanceof Anthropic.PermissionDeniedError) return "This API key is not allowed to use the model.";
+  if (err instanceof Anthropic.RateLimitError) return "Rate limit reached. Wait a minute and try again.";
+  if (err instanceof Anthropic.APIConnectionError) return "Could not reach the Claude API. Check your connection.";
+  if (err instanceof Anthropic.APIError) return `Claude API error (${err.status ?? "unknown"}). Try again.`;
+  return "Something went wrong while writing the quiz.";
 }

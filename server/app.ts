@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import express, { type Request, type Response, type NextFunction } from "express";
 import { GenerateRequestSchema } from "../shared/schema.js";
-import { generateQuiz, QuizGenerationError, MODEL } from "./generate.js";
+import { generateQuiz, QuizGenerationError, MODEL } from "../shared/generate.js";
 
 type Generator = typeof generateQuiz;
 
