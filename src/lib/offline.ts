@@ -172,7 +172,7 @@ export function buildOfflineQuiz(req: GenerateRequest): Quiz {
         question: `Fill in the blank: ${stem}`,
         options,
         answerIndex: options.indexOf(answer.text),
-        explanation: `Your notes say: "${s}"`,
+        explanation: `The missing ${answer.kind === "number" ? "value" : "term"} is "${answer.text}", taken from this sentence in your notes.`,
         difficulty: answer.kind === "word" || answer.kind === "phrase" ? "medium" : answer.freq > 1 ? "easy" : "hard",
         sourceQuote: s,
       });
